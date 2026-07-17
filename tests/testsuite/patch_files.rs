@@ -69,8 +69,6 @@ fn gated_manifest() {
     p.cargo("check")
         .with_status(101)
         .with_stderr_data(str![[r#"
-[WARNING] Cargo.toml: unused manifest key: patch.crates-io.bar.patches
-[WARNING] `foo` (manifest) generated 1 warning
 [UPDATING] `dummy-registry` index
 [ERROR] patch for `bar` points to the same source, but patches must point to different sources
 [HELP] check `bar` patch definition for `https://github.com/rust-lang/crates.io-index` in `[ROOT]/foo/Cargo.toml`
@@ -110,8 +108,6 @@ fn gated_config() {
     p.cargo("check")
         .with_status(101)
         .with_stderr_data(str![[r#"
-[WARNING] Cargo.toml: unused manifest key: patch.crates-io.bar.patches
-[WARNING] `foo` (manifest) generated 1 warning
 [UPDATING] `dummy-registry` index
 [ERROR] patch for `bar` points to the same source, but patches must point to different sources
 [HELP] check `bar` patch definition for `https://github.com/rust-lang/crates.io-index` in `[ROOT]/foo/.cargo/config.toml`
@@ -140,8 +136,6 @@ fn warn_if_in_normal_dep() {
 
     p.cargo("check")
         .with_stderr_data(str![[r#"
-[WARNING] Cargo.toml: unused manifest key: dependencies.bar.patches
-[WARNING] `foo` (manifest) generated 1 warning
 [UPDATING] `dummy-registry` index
 [LOCKING] 1 package to highest compatible version
 [DOWNLOADING] crates ...
@@ -192,8 +186,6 @@ fn disallow_non_exact_version() {
         .masquerade_as_nightly_cargo(&["patch-files"])
         .with_status(101)
         .with_stderr_data(str![[r#"
-[WARNING] Cargo.toml: unused manifest key: patch.crates-io.bar.patches
-[WARNING] `foo` (manifest) generated 1 warning
 [UPDATING] `dummy-registry` index
 [ERROR] patch for `bar` in `registry `crates-io`` resolved to more than one candidate
 [NOTE] found versions: 1.0.0, 1.1.0
@@ -231,8 +223,6 @@ fn disallow_empty_patches_array() {
         .masquerade_as_nightly_cargo(&["patch-files"])
         .with_status(101)
         .with_stderr_data(str![[r#"
-[WARNING] Cargo.toml: unused manifest key: patch.crates-io.bar.patches
-[WARNING] `foo` (manifest) generated 1 warning
 [UPDATING] `dummy-registry` index
 [ERROR] patch for `bar` points to the same source, but patches must point to different sources
 [HELP] check `bar` patch definition for `https://github.com/rust-lang/crates.io-index` in `[ROOT]/foo/Cargo.toml`
@@ -268,8 +258,6 @@ fn disallow_mismatched_source_url() {
     p.cargo("check")
         .masquerade_as_nightly_cargo(&["patch-files"])
         .with_stderr_data(str![[r#"
-[WARNING] Cargo.toml: unused manifest key: patch.crates-io.bar.patches
-[WARNING] `foo` (manifest) generated 1 warning
 [UPDATING] `alternative` index
 [UPDATING] `dummy-registry` index
 [LOCKING] 1 package to highest compatible version
@@ -320,8 +308,6 @@ fn disallow_path_dep() {
     p.cargo("check")
         .masquerade_as_nightly_cargo(&["patch-files"])
         .with_stderr_data(str![[r#"
-[WARNING] Cargo.toml: unused manifest key: patch.crates-io.bar.patches
-[WARNING] `foo` (manifest) generated 1 warning
 [UPDATING] crates.io index
 [LOCKING] 1 package to highest compatible version
 [CHECKING] bar v1.0.0 ([ROOT]/foo/bar)
@@ -374,8 +360,6 @@ fn disallow_git_dep() {
     p.cargo("check")
         .masquerade_as_nightly_cargo(&["patch-files"])
         .with_stderr_data(str![[r#"
-[WARNING] Cargo.toml: unused manifest key: patch.crates-io.bar.patches
-[WARNING] `foo` (manifest) generated 1 warning
 [UPDATING] git repository `[ROOTURL]/bar`
 [UPDATING] crates.io index
 [LOCKING] 1 package to highest compatible version
@@ -403,8 +387,6 @@ fn patch() {
     p.cargo("run")
         .masquerade_as_nightly_cargo(&["patch-files"])
         .with_stderr_data(str![[r#"
-[WARNING] Cargo.toml: unused manifest key: patch.crates-io.bar.patches
-[WARNING] `foo` (manifest) generated 1 warning
 [UPDATING] `dummy-registry` index
 [ERROR] patch for `bar` points to the same source, but patches must point to different sources
 [HELP] check `bar` patch definition for `https://github.com/rust-lang/crates.io-index` in `[ROOT]/foo/Cargo.toml`
@@ -453,8 +435,6 @@ fn patch_from_subdirectory() {
         .cwd(p.root().join("member"))
         .masquerade_as_nightly_cargo(&["patch-files"])
         .with_stderr_data(str![[r#"
-[WARNING] Cargo.toml: unused manifest key: patch.crates-io.bar.patches
-[WARNING] workspace (manifest) generated 1 warning
 [UPDATING] `dummy-registry` index
 [ERROR] patch for `bar` points to the same source, but patches must point to different sources
 [HELP] check `bar` patch definition for `https://github.com/rust-lang/crates.io-index` in `[ROOT]/foo/Cargo.toml`
@@ -532,8 +512,6 @@ fn patch_for_alternative_registry() {
     p.cargo("run")
         .masquerade_as_nightly_cargo(&["patch-files"])
         .with_stderr_data(str![[r#"
-[WARNING] Cargo.toml: unused manifest key: patch.alternative.bar.patches
-[WARNING] `foo` (manifest) generated 1 warning
 [UPDATING] `alternative` index
 [ERROR] patch for `bar` points to the same source, but patches must point to different sources
 [HELP] check `bar` patch definition for `[ROOTURL]/alternative-registry` in `[ROOT]/foo/Cargo.toml`
@@ -968,8 +946,6 @@ fn patch_cargo_toml_raises_rust_version_for_preferred_patch() {
         .masquerade_as_nightly_cargo(&["patch-files"])
         .with_status(101)
         .with_stderr_data(str![[r#"
-[WARNING] Cargo.toml: unused manifest key: patch.crates-io.higher-msrv.patches
-[WARNING] `foo` (manifest) generated 1 warning
 [UPDATING] `dummy-registry` index
 [ERROR] patch for `higher-msrv` points to the same source, but patches must point to different sources
 [HELP] check `higher-msrv` patch definition for `https://github.com/rust-lang/crates.io-index` in `[ROOT]/foo/Cargo.toml`
@@ -1026,8 +1002,6 @@ fn patch_package_version() {
         .masquerade_as_nightly_cargo(&["patch-files"])
         .with_status(101)
         .with_stderr_data(str![[r#"
-[WARNING] Cargo.toml: unused manifest key: patch.crates-io.bar.patches
-[WARNING] `foo` (manifest) generated 1 warning
 [UPDATING] `dummy-registry` index
 [ERROR] patch for `bar` points to the same source, but patches must point to different sources
 [HELP] check `bar` patch definition for `https://github.com/rust-lang/crates.io-index` in `[ROOT]/foo/Cargo.toml`
@@ -1146,8 +1120,6 @@ fn multiple_patches() {
     p.cargo("run")
         .masquerade_as_nightly_cargo(&["patch-files"])
         .with_stderr_data(str![[r#"
-[WARNING] Cargo.toml: unused manifest key: patch.crates-io.bar.patches
-[WARNING] `foo` (manifest) generated 1 warning
 [UPDATING] `dummy-registry` index
 [ERROR] patch for `bar` points to the same source, but patches must point to different sources
 [HELP] check `bar` patch definition for `https://github.com/rust-lang/crates.io-index` in `[ROOT]/foo/Cargo.toml`
@@ -1185,8 +1157,6 @@ fn patch_nonexistent_patch() {
         .masquerade_as_nightly_cargo(&["patch-files"])
         .with_status(101)
         .with_stderr_data(str![[r#"
-[WARNING] Cargo.toml: unused manifest key: patch.crates-io.bar.patches
-[WARNING] `foo` (manifest) generated 1 warning
 [UPDATING] `dummy-registry` index
 [ERROR] patch for `bar` points to the same source, but patches must point to different sources
 [HELP] check `bar` patch definition for `https://github.com/rust-lang/crates.io-index` in `[ROOT]/foo/Cargo.toml`
@@ -1202,8 +1172,6 @@ fn no_rebuild_if_no_patch_changed() {
     p.cargo("run")
         .masquerade_as_nightly_cargo(&["patch-files"])
         .with_stderr_data(str![[r#"
-[WARNING] Cargo.toml: unused manifest key: patch.crates-io.bar.patches
-[WARNING] `foo` (manifest) generated 1 warning
 [UPDATING] `dummy-registry` index
 [ERROR] patch for `bar` points to the same source, but patches must point to different sources
 [HELP] check `bar` patch definition for `https://github.com/rust-lang/crates.io-index` in `[ROOT]/foo/Cargo.toml`
@@ -1216,8 +1184,6 @@ fn no_rebuild_if_no_patch_changed() {
     p.cargo("run -v")
         .masquerade_as_nightly_cargo(&["patch-files"])
         .with_stderr_data(str![[r#"
-[WARNING] Cargo.toml: unused manifest key: patch.crates-io.bar.patches
-[WARNING] `foo` (manifest) generated 1 warning
 [UPDATING] `dummy-registry` index
 [RUNNING] `git [..] fetch [..]`
 From [ROOTURL]/registry
@@ -1238,8 +1204,6 @@ fn rebuild_if_patch_changed() {
     p.cargo("run")
         .masquerade_as_nightly_cargo(&["patch-files"])
         .with_stderr_data(str![[r#"
-[WARNING] Cargo.toml: unused manifest key: patch.crates-io.bar.patches
-[WARNING] `foo` (manifest) generated 1 warning
 [UPDATING] `dummy-registry` index
 [ERROR] patch for `bar` points to the same source, but patches must point to different sources
 [HELP] check `bar` patch definition for `https://github.com/rust-lang/crates.io-index` in `[ROOT]/foo/Cargo.toml`
@@ -1265,8 +1229,6 @@ fn rebuild_if_patch_changed() {
     p.cargo("run")
         .masquerade_as_nightly_cargo(&["patch-files"])
         .with_stderr_data(str![[r#"
-[WARNING] Cargo.toml: unused manifest key: patch.crates-io.bar.patches
-[WARNING] `foo` (manifest) generated 1 warning
 [UPDATING] `dummy-registry` index
 [ERROR] patch for `bar` points to the same source, but patches must point to different sources
 [HELP] check `bar` patch definition for `https://github.com/rust-lang/crates.io-index` in `[ROOT]/foo/Cargo.toml`
@@ -1363,8 +1325,6 @@ fn track_unused_in_lockfile() {
     p.cargo("run")
         .masquerade_as_nightly_cargo(&["patch-files"])
         .with_stderr_data(str![[r#"
-[WARNING] Cargo.toml: unused manifest key: patch.crates-io.bar.patches
-[WARNING] `foo` (manifest) generated 1 warning
 [UPDATING] `dummy-registry` index
 [ERROR] patch for `bar` points to the same source, but patches must point to different sources
 [HELP] check `bar` patch definition for `https://github.com/rust-lang/crates.io-index` in `[ROOT]/foo/Cargo.toml`
@@ -1430,8 +1390,6 @@ fn empty_patch_file_error() {
         .masquerade_as_nightly_cargo(&["patch-files"])
         .with_status(101)
         .with_stderr_data(str![[r#"
-[WARNING] Cargo.toml: unused manifest key: patch.crates-io.bar.patches
-[WARNING] `foo` (manifest) generated 1 warning
 [UPDATING] `dummy-registry` index
 [ERROR] patch for `bar` points to the same source, but patches must point to different sources
 [HELP] check `bar` patch definition for `https://github.com/rust-lang/crates.io-index` in `[ROOT]/foo/Cargo.toml`
@@ -1492,8 +1450,6 @@ In a hole in the ground there lived a hobbit
     p.cargo("run")
         .masquerade_as_nightly_cargo(&["patch-files"])
         .with_stderr_data(str![[r#"
-[WARNING] Cargo.toml: unused manifest key: patch.crates-io.bar.patches
-[WARNING] `foo` (manifest) generated 1 warning
 [UPDATING] `dummy-registry` index
 [ERROR] patch for `bar` points to the same source, but patches must point to different sources
 [HELP] check `bar` patch definition for `https://github.com/rust-lang/crates.io-index` in `[ROOT]/foo/Cargo.toml`
@@ -1550,8 +1506,6 @@ fn patch_git_source() {
     p.cargo("run")
         .masquerade_as_nightly_cargo(&["patch-files"])
         .with_stderr_data(str![[r#"
-[WARNING] Cargo.toml: unused manifest key: patch.[ROOTURL]/bar.bar.patches
-[WARNING] `foo` (manifest) generated 1 warning
 [UPDATING] git repository `[ROOTURL]/bar`
 [ERROR] patch for `bar` points to the same source, but patches must point to different sources
 [HELP] check `bar` patch definition for `[ROOTURL]/bar` in `[ROOT]/foo/Cargo.toml`
@@ -1612,8 +1566,6 @@ fn patch_git_source_rejects_symlink_escape() {
         .masquerade_as_nightly_cargo(&["patch-files"])
         .with_status(101)
         .with_stderr_data(str![[r#"
-[WARNING] Cargo.toml: unused manifest key: patch.[ROOTURL]/bar.bar.patches
-[WARNING] `foo` (manifest) generated 1 warning
 [UPDATING] git repository `[ROOTURL]/bar`
 [ERROR] patch for `bar` points to the same source, but patches must point to different sources
 [HELP] check `bar` patch definition for `[ROOTURL]/bar` in `[ROOT]/foo/Cargo.toml`
@@ -1760,9 +1712,6 @@ fn patch_git_same_patches_reused() {
 [UPDATING] git repository `[ROOTURL]/my-workspace`
 [ERROR] patch for `bar` points to the same source, but patches must point to different sources
 [HELP] check `bar` patch definition for `[ROOTURL]/my-workspace` in `[ROOT]/foo/Cargo.toml`
-[WARNING] Cargo.toml: unused manifest key: patch.[ROOTURL]/my-workspace.bar.patches
-[WARNING] Cargo.toml: unused manifest key: patch.[ROOTURL]/my-workspace.baz.patches
-[WARNING] `foo` (manifest) generated 2 warnings
 
 "#]]
             .unordered(),
@@ -1822,9 +1771,6 @@ fn patch_git_conflicting_patches_error() {
         .masquerade_as_nightly_cargo(&["patch-files"])
         .with_status(101)
         .with_stderr_data(str![[r#"
-[WARNING] Cargo.toml: unused manifest key: patch.[ROOTURL]/my-workspace.bar.patches
-[WARNING] Cargo.toml: unused manifest key: patch.[ROOTURL]/my-workspace.baz.patches
-[WARNING] `foo` (manifest) generated 2 warnings
 [UPDATING] git repository `[ROOTURL]/my-workspace`
 [ERROR] patch for `bar` points to the same source, but patches must point to different sources
 [HELP] check `bar` patch definition for `[ROOTURL]/my-workspace` in `[ROOT]/foo/Cargo.toml`

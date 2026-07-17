@@ -889,6 +889,13 @@ pub struct TomlDetailedDependency<P: Clone = String> {
     pub default_features2: Option<bool>,
     #[cfg_attr(feature = "unstable-schema", schemars(with = "Option<String>"))]
     pub package: Option<PackageName>,
+    /// `patches = [<path>, ...]` for specifying patch files (unstable).
+    ///
+    /// Paths of patches are relative to the file it appears in.
+    /// If that's a `Cargo.toml`,
+    /// they'll be relative to that TOML file;
+    /// if it's a Cargo configuration, they'll be config-relative path.
+    pub patches: Option<Vec<P>>,
     pub public: Option<bool>,
 
     /// One or more of `bin`, `cdylib`, `staticlib`, `bin:<name>`.
@@ -932,6 +939,7 @@ struct AnyDependencyTable<P> {
     #[serde(rename = "default_features")]
     default_features2: Option<bool>,
     package: Option<PackageName>,
+    patches: Option<Vec<P>>,
     public: Option<bool>,
     artifact: Option<StringOrVec>,
     lib: Option<bool>,
@@ -959,6 +967,7 @@ impl<P: Clone> AnyDependencyTable<P> {
             default_features,
             default_features2,
             package,
+            patches,
             public,
             artifact,
             lib,
@@ -985,6 +994,7 @@ impl<P: Clone> AnyDependencyTable<P> {
             default_features,
             default_features2,
             package,
+            patches,
             public,
             artifact,
             lib,
@@ -1012,6 +1022,7 @@ impl AnyDependencyTable<String> {
             default_features,
             default_features2,
             package,
+            patches,
             public,
             artifact,
             lib,
@@ -1036,6 +1047,7 @@ impl AnyDependencyTable<String> {
             ("tag", tag.map(Into::into)),
             ("rev", rev.map(Into::into)),
             ("package", package.map(|name| name.into_inner().into())),
+            ("patches", patches.map(Into::into)),
             ("artifact", artifact.map(|value| value.into_vec().into())),
             ("lib", lib.map(Into::into)),
             ("target", target.map(Into::into)),
@@ -1089,6 +1101,7 @@ impl<P: Clone> Default for TomlDetailedDependency<P> {
             default_features: Default::default(),
             default_features2: Default::default(),
             package: Default::default(),
+            patches: Default::default(),
             public: Default::default(),
             artifact: Default::default(),
             lib: Default::default(),
