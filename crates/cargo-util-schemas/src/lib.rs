@@ -16,5 +16,6 @@ pub mod messages;
 pub mod sbom;
 #[cfg(feature = "unstable-schema")]
 pub mod schema;
+pub mod url_ext;
 
 mod restricted_names;
