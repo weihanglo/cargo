@@ -47,6 +47,7 @@ core-foundation = { version = "0.10.1", features = ["mac_os_10_7_support"] }
 crates-io = { version = "0.41.3", path = "crates/crates-io" }
 curl = "0.4.49"
 curl-sys = "0.4.88"
+diffy = { version = "0.5.0", features = ["binary"] }
 divan = "0.1.21"
 filetime = "0.2.27"
 flate2 = { version = "1.1.9", default-features = false, features = ["zlib-rs"] }
@@ -174,6 +175,7 @@ cargo-util-terminal.workspace = true
 cargo-util.workspace = true
 cargo-util-config.workspace = true
 clap = { workspace = true, features = ["wrap_help"] }
+diffy.workspace = true
 clap_complete.workspace = true
 color-print.workspace = true
 crates-io.workspace = true
