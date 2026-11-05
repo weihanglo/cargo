@@ -2249,6 +2249,115 @@ fn build_units_are_marked() {
 }
 
 #[cargo_test]
+fn clean_max_build_unit_age() {
+    let p = basic_foo_bar_project();
+    p.cargo("check")
+        .env("__CARGO_TEST_LAST_USE_NOW", days_ago_unix(4))
+        .run();
+    p.cargo("build")
+        .env("__CARGO_TEST_LAST_USE_NOW", days_ago_unix(2))
+        .run();
+    assert_eq!(build_units(&p).len(), 4);
+
+    p.cargo("clean gc")
+        .arg("--max-build-unit-age=3 days")
+        .arg("-Zgc")
+        .masquerade_as_nightly_cargo(&["gc"])
+        .with_status(1)
+        .with_stderr_data(str![[r#"
+[ERROR] unexpected argument '--max-build-unit-age' found
+
+  tip: a similar argument exists: '--max-git-db-age'
+
+Usage: cargo clean gc --max-git-db-age <DURATION>
+
+For more information, try '--help'.
+
+"#]])
+        .run();
+    assert_eq!(build_units(&p).len(), 4);
+
+    // The kept units are still fresh.
+    p.cargo("build")
+        .with_stderr_data(str![[r#"
+[FINISHED] `dev` profile [unoptimized + full debuginfo] target(s) in [ELAPSED]s
+
+"#]])
+        .run();
+    // The removed ones are rebuilt.
+    p.cargo("check")
+        .with_stderr_data(str![[r#"
+[FINISHED] `dev` profile [unoptimized + full debuginfo] target(s) in [ELAPSED]s
+
+"#]])
+        .run();
+}
+
+#[cargo_test]
+fn clean_max_build_unit_age_keeps_unmarked() {
+    let p = basic_foo_bar_project();
+    p.cargo("check")
+        .env("__CARGO_TEST_LAST_USE_NOW", days_ago_unix(4))
+        .run();
+    // As if built by a Cargo that does not record last use.
+    for marker in glob::glob(&format!(
+        "{}/debug/build/*/*/.last-use",
+        p.build_dir().display()
+    ))
+    .unwrap()
+    {
+        std::fs::remove_file(marker.unwrap()).unwrap();
+    }
+
+    p.cargo("clean gc")
+        .arg("--max-build-unit-age=3 days")
+        .arg("-Zgc")
+        .masquerade_as_nightly_cargo(&["gc"])
+        .with_status(1)
+        .with_stderr_data(str![[r#"
+[ERROR] unexpected argument '--max-build-unit-age' found
+
+  tip: a similar argument exists: '--max-git-db-age'
+
+Usage: cargo clean gc --max-git-db-age <DURATION>
+
+For more information, try '--help'.
+
+"#]])
+        .run();
+    assert_eq!(build_units(&p).len(), 2);
+}
+
+#[cargo_test]
+fn clean_max_build_unit_age_skips_locked_dir() {
+    let p = basic_foo_bar_project();
+    p.cargo("check")
+        .env("__CARGO_TEST_LAST_USE_NOW", days_ago_unix(4))
+        .run();
+    // Stands in for a build that is running.
+    let lock = std::fs::File::open(p.build_dir().join("debug/.cargo-build-lock")).unwrap();
+    lock.lock_shared().unwrap();
+
+    p.cargo("clean gc")
+        .arg("--max-build-unit-age=3 days")
+        .arg("-Zgc")
+        .masquerade_as_nightly_cargo(&["gc"])
+        .with_status(1)
+        .with_stderr_data(str![[r#"
+[ERROR] unexpected argument '--max-build-unit-age' found
+
+  tip: a similar argument exists: '--max-git-db-age'
+
+Usage: cargo clean gc --max-git-db-age <DURATION>
+
+For more information, try '--help'.
+
+"#]])
+        .run();
+    assert_eq!(build_units(&p).len(), 2);
+}
+
+#[cargo_test]
 fn clean_max_git_size() {
     // clean --max-git-size
     //
