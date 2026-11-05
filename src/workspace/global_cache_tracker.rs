@@ -818,6 +818,23 @@ impl GlobalCacheTracker {
         Ok(())
     }
 
+    /// Returns every distinct build directory recorded for a workspace,
+    /// whether or not it still exists.
+    pub fn workspace_build_dirs(&self) -> CargoResult<Vec<PathBuf>> {
+        let mut stmt = self.conn.prepare_cached(
+            "SELECT DISTINCT build_cache_dir.path
+             FROM build_cache_dir, workspace_build
+             WHERE workspace_build.dir_id = build_cache_dir.id
+               AND workspace_build.kind = ?1",
+        )?;
+        let rows = stmt
+            .query_map([WorkspaceBuildKind::Build], |row| row.get::<_, Vec<u8>>(0))?
+            .collect::<Result<Vec<_>, _>>()?;
+        rows.iter()
+            .map(|blob| Ok(paths::bytes2path(blob)?.components().collect()))
+            .collect()
+    }
+
     /// Returns workspace target and build directories to delete that have not
     /// been used since the given timestamp.
     ///

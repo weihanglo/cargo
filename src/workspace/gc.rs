@@ -23,6 +23,7 @@ use crate::context::{CargoCacheConfig, GlobalCleanConfig};
 use crate::ops::CleanContext;
 use crate::util::cache_lock::{CacheLock, CacheLockMode};
 use crate::util::time_span::maybe_parse_time_span;
+use crate::workspace::build_unit_gc;
 use crate::workspace::global_cache_tracker::{self, GlobalCacheTracker};
 use crate::{CargoResult, GlobalContext};
 use anyhow::{Context as _, format_err};
@@ -114,6 +115,8 @@ pub struct GcOpts {
     pub max_shared_storage_age: Option<Duration>,
     /// The `--max-target-age` CLI option.
     pub max_target_age: Option<Duration>,
+    /// The `--max-build-unit-age` CLI option.
+    pub max_build_unit_age: Option<Duration>,
 }
 
 impl GcOpts {
@@ -293,6 +296,37 @@ impl<'a, 'gctx> Gc<'a, 'gctx> {
         if let Some(max_age) = gc_opts.max_target_age {
             self.global_cache_tracker
                 .clean_workspace_builds(clean_ctx, max_age)?;
+        }
+        if let Some(max_age) = gc_opts.max_build_unit_age {
+            self.clean_build_units(clean_ctx, max_age)?;
+        }
+        Ok(())
+    }
+
+    /// Deletes unused build units from every build directory recorded in the
+    /// global cache database.
+    ///
+    /// This runs after whole-directory cleaning, so it only visits build
+    /// directories that survived it.
+    fn clean_build_units(
+        &mut self,
+        clean_ctx: &mut CleanContext<'gctx>,
+        max_age: Duration,
+    ) -> CargoResult<()> {
+        let cutoff = global_cache_tracker::now().saturating_sub(max_age.as_secs());
+        let mut stats = build_unit_gc::UnitGcStats::default();
+        for build_dir in self.global_cache_tracker.workspace_build_dirs()? {
+            build_unit_gc::clean_build_dir(clean_ctx, &build_dir, cutoff, &mut stats)
+                .with_context(|| {
+                    format!("failed to clean build units in `{}`", build_dir.display())
+                })?;
+        }
+        tracing::debug!(target: "gc", "build unit gc: {stats:?}");
+        if stats.busy_profile_dirs > 0 {
+            self.gctx.shell().note(format!(
+                "skipped {} profile directories in use by a build",
+                stats.busy_profile_dirs
+            ))?;
         }
         Ok(())
     }

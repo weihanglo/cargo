@@ -2263,19 +2263,15 @@ fn clean_max_build_unit_age() {
         .arg("--max-build-unit-age=3 days")
         .arg("-Zgc")
         .masquerade_as_nightly_cargo(&["gc"])
-        .with_status(1)
         .with_stderr_data(str![[r#"
-[ERROR] unexpected argument '--max-build-unit-age' found
-
-  tip: a similar argument exists: '--max-git-db-age'
-
-Usage: cargo clean gc --max-git-db-age <DURATION>
-
-For more information, try '--help'.
+[REMOVED] [FILE_NUM] files, [FILE_SIZE]B total
 
 "#]])
         .run();
-    assert_eq!(build_units(&p).len(), 4);
+    assert_eq!(
+        build_units(&p),
+        [("bar".to_owned(), true), ("foo".to_owned(), true)]
+    );
 
     // The kept units are still fresh.
     p.cargo("build")
@@ -2287,6 +2283,8 @@ For more information, try '--help'.
     // The removed ones are rebuilt.
     p.cargo("check")
         .with_stderr_data(str![[r#"
+[CHECKING] bar v1.0.0
+[CHECKING] foo v0.1.0 ([ROOT]/foo)
 [FINISHED] `dev` profile [unoptimized + full debuginfo] target(s) in [ELAPSED]s
 
 "#]])
@@ -2313,15 +2311,8 @@ fn clean_max_build_unit_age_keeps_unmarked() {
         .arg("--max-build-unit-age=3 days")
         .arg("-Zgc")
         .masquerade_as_nightly_cargo(&["gc"])
-        .with_status(1)
         .with_stderr_data(str![[r#"
-[ERROR] unexpected argument '--max-build-unit-age' found
-
-  tip: a similar argument exists: '--max-git-db-age'
-
-Usage: cargo clean gc --max-git-db-age <DURATION>
-
-For more information, try '--help'.
+[REMOVED] 0 files
 
 "#]])
         .run();
@@ -2342,15 +2333,9 @@ fn clean_max_build_unit_age_skips_locked_dir() {
         .arg("--max-build-unit-age=3 days")
         .arg("-Zgc")
         .masquerade_as_nightly_cargo(&["gc"])
-        .with_status(1)
         .with_stderr_data(str![[r#"
-[ERROR] unexpected argument '--max-build-unit-age' found
-
-  tip: a similar argument exists: '--max-git-db-age'
-
-Usage: cargo clean gc --max-git-db-age <DURATION>
-
-For more information, try '--help'.
+[NOTE] skipped 1 profile directories in use by a build
+[REMOVED] 0 files
 
 "#]])
         .run();

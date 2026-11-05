@@ -149,6 +149,15 @@ pub fn cli() -> Command {
                     )
                     .value_name("DURATION")
                     .value_parser(parse_time_span),
+                )
+                .arg(
+                    opt(
+                        "max-build-unit-age",
+                        "Deletes build units that have not been used since the given age \
+                        from recorded build directories (unstable)",
+                    )
+                    .value_name("DURATION")
+                    .value_parser(parse_time_span),
                 ),
         )
         .after_help(color_print::cstr!(
@@ -220,6 +229,7 @@ fn gc(gctx: &GlobalContext, args: &ArgMatches) -> CliResult {
         max_download_size: size_opt("max-download-size"),
         max_shared_storage_age: duration_opt("max-shared-storage-age"),
         max_target_age: duration_opt("max-target-age"),
+        max_build_unit_age: duration_opt("max-build-unit-age"),
     };
     if let Some(age) = duration_opt("max-download-age") {
         gc_opts.set_max_download_age(age);
@@ -229,6 +239,7 @@ fn gc(gctx: &GlobalContext, args: &ArgMatches) -> CliResult {
     if !gc_opts.is_download_cache_opt_set()
         && !gc_opts.is_shared_storage_opt_set()
         && gc_opts.max_target_age.is_none()
+        && gc_opts.max_build_unit_age.is_none()
     {
         gc_opts.update_for_auto_gc(gctx)?;
     }

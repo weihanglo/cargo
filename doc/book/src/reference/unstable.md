@@ -1696,6 +1696,7 @@ Deletion of cache contents can be performed by passing one of the cache options:
 - `--max-git-size=SIZE` --- Deletes the oldest git dependency caches until the cache is under the given size.
 - `--max-download-size=SIZE` --- Deletes the oldest downloaded cache data until the cache is under the given size.
 - `--max-target-age=DURATION` --- Deletes target and build directories that have not been used since the given age.
+- `--max-build-unit-age=DURATION` --- Deletes build units that have not been used since the given age from build directories that Cargo has recorded.
 
 A DURATION is specified in the form "N seconds/minutes/days/weeks/months" where N is an integer.
 
