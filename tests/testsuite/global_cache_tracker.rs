@@ -2343,6 +2343,29 @@ fn clean_max_build_unit_age_skips_locked_dir() {
 }
 
 #[cargo_test]
+fn clean_max_target_age_locked_dir() {
+    let p = project().file("src/lib.rs", "").build();
+    p.cargo("check")
+        .env("__CARGO_TEST_LAST_USE_NOW", days_ago_unix(4))
+        .run();
+    // Stands in for a build that is running from another `CARGO_HOME`,
+    // which does not take this `CARGO_HOME`'s package cache lock.
+    let lock = std::fs::File::open(p.build_dir().join("debug/.cargo-build-lock")).unwrap();
+    lock.lock_shared().unwrap();
+
+    p.cargo("clean gc")
+        .arg("--max-target-age=3 days")
+        .arg("-Zgc")
+        .masquerade_as_nightly_cargo(&["gc"])
+        .with_stderr_data(str![[r#"
+[REMOVED] [FILE_NUM] files, [FILE_SIZE]B total
+
+"#]])
+        .run();
+    assert!(!p.build_dir().exists());
+}
+
+#[cargo_test]
 fn clean_max_git_size() {
     // clean --max-git-size
     //
