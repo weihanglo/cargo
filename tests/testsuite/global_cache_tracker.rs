@@ -2358,11 +2358,12 @@ fn clean_max_target_age_locked_dir() {
         .arg("-Zgc")
         .masquerade_as_nightly_cargo(&["gc"])
         .with_stderr_data(str![[r#"
-[REMOVED] [FILE_NUM] files, [FILE_SIZE]B total
+[NOTE] skipped 1 target or build directories in use by a build
+[REMOVED] 0 files
 
 "#]])
         .run();
-    assert!(!p.build_dir().exists());
+    assert!(p.build_dir().is_dir());
 }
 
 #[cargo_test]

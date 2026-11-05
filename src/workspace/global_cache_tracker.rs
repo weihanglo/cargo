@@ -126,6 +126,7 @@ use crate::util::interning::InternedString;
 use crate::util::sqlite::{self, Migration, basic_migration};
 use crate::util::{Filesystem, Progress, ProgressStyle};
 use crate::workspace::Workspace;
+use crate::workspace::build_unit_gc::OutputDirLock;
 use crate::workspace::gc::GcOpts;
 use crate::{CargoResult, GlobalContext};
 use anyhow::{Context as _, bail};
@@ -806,8 +807,29 @@ impl GlobalCacheTracker {
     ) -> CargoResult<()> {
         let max_age = now().saturating_sub(max_age.as_secs());
         let tx = self.conn.transaction()?;
-        let delete_paths = Self::get_workspace_builds_to_clean(&tx, clean_ctx.gctx, max_age)?;
+        let mut locks = Vec::new();
+        let mut busy = 0;
+        let delete_paths: Vec<_> =
+            Self::get_workspace_builds_to_clean(&tx, clean_ctx.gctx, max_age)?
+                .into_iter()
+                .filter(|dir| match OutputDirLock::try_lock_output_dir(dir) {
+                    Some(lock) => {
+                        locks.push(lock);
+                        true
+                    }
+                    None => {
+                        busy += 1;
+                        false
+                    }
+                })
+                .collect();
+        if busy > 0 {
+            clean_ctx.gctx.shell().note(format!(
+                "skipped {busy} target or build directories in use by a build"
+            ))?;
+        }
         clean_ctx.remove_paths(&delete_paths)?;
+        drop(locks);
         Self::update_db_for_removed_workspace_builds(&tx, max_age)?;
 
         if clean_ctx.dry_run {

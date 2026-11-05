@@ -31,11 +31,13 @@ use tracing::debug;
 /// The file whose mtime records the last time a build used the unit.
 pub const LAST_USE_FILE: &str = ".last-use";
 
-/// The lock files a build takes in a profile directory of `build-dir`.
+/// The lock files a build takes in a profile directory of `build-dir` or
+/// `artifact-dir`.
 ///
-/// `.cargo-lock` is only present in `build-dir` when it is also the
-/// `artifact-dir`, or when an older Cargo used this directory.
-const PROFILE_LOCK_FILES: [&str; 2] = [".cargo-build-lock", ".cargo-lock"];
+/// Garbage collection already holds the package cache lock, which excludes
+/// builds that use the same `CARGO_HOME`.
+/// These locks also exclude builds from another `CARGO_HOME`.
+const PROFILE_LOCK_FILES: [&str; 3] = [".cargo-build-lock", ".cargo-lock", ".cargo-artifact-lock"];
 
 /// Records that a build used the unit whose directory is `unit_dir`,
 /// at `now` seconds since the Unix epoch.
@@ -92,33 +94,66 @@ fn read_dirs(dir: &Path) -> impl Iterator<Item = PathBuf> {
         .map(|entry| entry.path())
 }
 
-/// Exclusive locks on a profile directory, released on drop.
-struct ProfileDirLock {
+/// Exclusive locks on the profile directories of an output directory,
+/// released on drop.
+pub struct OutputDirLock {
     _files: Vec<File>,
 }
 
-impl ProfileDirLock {
+impl OutputDirLock {
+    /// Locks one profile directory.
+    ///
     /// Returns `None` if a build holds a lock, or the directory cannot be
     /// locked.
-    fn try_lock(profile_dir: &Path) -> Option<ProfileDirLock> {
-        if flock::is_on_nfs_mount(profile_dir) {
-            // Builds do not lock on NFS, so collection cannot exclude them.
-            return None;
-        }
-        let mut files = Vec::new();
-        for name in PROFILE_LOCK_FILES {
-            let path = profile_dir.join(name);
-            if !path.exists() {
-                continue;
+    fn try_lock_profile_dir(profile_dir: &Path) -> Option<OutputDirLock> {
+        Self::try_lock_profile_dirs(&[profile_dir.to_path_buf()])
+    }
+
+    /// Locks every profile directory in a whole `build-dir` or
+    /// `artifact-dir`, such as `<dir>/debug` and `<dir>/<triple>/release`.
+    ///
+    /// Returns `None` if a build holds any of the locks.
+    pub fn try_lock_output_dir(dir: &Path) -> Option<OutputDirLock> {
+        let has_lock = |d: &Path| PROFILE_LOCK_FILES.iter().any(|n| d.join(n).is_file());
+        let mut profile_dirs = Vec::new();
+        for entry in read_dirs(dir) {
+            if has_lock(&entry) {
+                profile_dirs.push(entry);
+            } else {
+                profile_dirs.extend(read_dirs(&entry).filter(|d| has_lock(d)));
             }
-            let file = OpenOptions::new().read(true).write(true).open(&path).ok()?;
-            if let Err(e) = flock::try_lock_exclusive(&file) {
-                debug!(target: "gc", "skipping {}: {e:?}", profile_dir.display());
+        }
+        Self::try_lock_profile_dirs(&profile_dirs)
+    }
+
+    fn try_lock_profile_dirs(profile_dirs: &[PathBuf]) -> Option<OutputDirLock> {
+        let mut files = Vec::new();
+        for profile_dir in profile_dirs {
+            if flock::is_on_nfs_mount(profile_dir) {
+                // Builds do not lock on NFS, so collection cannot exclude them.
                 return None;
             }
-            files.push(file);
+            for name in PROFILE_LOCK_FILES {
+                let path = profile_dir.join(name);
+                if !path.exists() {
+                    continue;
+                }
+                // A read-only lock file still takes a `flock` lock. Deleting
+                // the directory then reports the permission error.
+                let file = OpenOptions::new()
+                    .read(true)
+                    .write(true)
+                    .open(&path)
+                    .or_else(|_| File::open(&path))
+                    .ok()?;
+                if let Err(e) = flock::try_lock_exclusive(&file) {
+                    debug!(target: "gc", "skipping {}: {e:?}", profile_dir.display());
+                    return None;
+                }
+                files.push(file);
+            }
         }
-        Some(ProfileDirLock { _files: files })
+        Some(OutputDirLock { _files: files })
     }
 }
 
@@ -147,7 +182,7 @@ pub fn clean_build_dir(
     stats: &mut UnitGcStats,
 ) -> CargoResult<()> {
     for profile_dir in profile_dirs(build_dir) {
-        let Some(_lock) = ProfileDirLock::try_lock(&profile_dir) else {
+        let Some(_lock) = OutputDirLock::try_lock_profile_dir(&profile_dir) else {
             stats.busy_profile_dirs += 1;
             continue;
         };
