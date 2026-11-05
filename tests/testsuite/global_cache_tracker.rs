@@ -2221,6 +2221,33 @@ fn install_temp_target_dir_separate_build_dir() {
     );
 }
 
+/// Returns `(package name, has a last-use marker)` for every build unit in
+/// the debug profile directory, sorted.
+fn build_units(p: &Project) -> Vec<(String, bool)> {
+    let mut units = Vec::new();
+    let build = p.build_dir().join("debug/build");
+    for pkg in std::fs::read_dir(build).unwrap() {
+        let pkg = pkg.unwrap();
+        for unit in std::fs::read_dir(pkg.path()).unwrap() {
+            let unit = unit.unwrap().path();
+            let name = pkg.file_name().into_string().unwrap();
+            units.push((name, unit.join(".last-use").is_file()));
+        }
+    }
+    units.sort();
+    units
+}
+
+#[cargo_test]
+fn build_units_are_marked() {
+    let p = basic_foo_bar_project();
+    p.cargo("check").run();
+    assert_eq!(
+        build_units(&p),
+        [("bar".to_owned(), false), ("foo".to_owned(), false)]
+    );
+}
+
 #[cargo_test]
 fn clean_max_git_size() {
     // clean --max-git-size
