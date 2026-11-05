@@ -331,8 +331,11 @@ impl<'a, 'gctx: 'a> CompilationFiles<'a, 'gctx> {
     }
 
     /// Directory where incremental output for the given unit should go.
-    pub fn incremental_dir(&self, unit: &Unit) -> &Path {
-        self.layout(unit.kind).build_dir().incremental()
+    ///
+    /// This is inside the unit's directory,
+    /// so removing the unit also removes its incremental state.
+    pub fn incremental_dir(&self, unit: &Unit) -> PathBuf {
+        self.build_unit_dir(unit).join("incremental")
     }
 
     /// Directory where timing output should go.

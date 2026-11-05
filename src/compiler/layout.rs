@@ -54,10 +54,6 @@
 //!         # from using it at the same time.
 //!         .cargo-lock
 //!
-//!         # Directory used to store incremental data for the compiler (when
-//!         # incremental is enabled.
-//!         incremental/
-//!
 //!         # Main directory for storing build unit related files.
 //!         # Files are organized by Cargo build unit (`$pkgname/$META`) so that
 //!         # related files are stored in a single directory.
@@ -94,6 +90,10 @@
 //!                         # The console output from the compiler. This is cached
 //!                         # so that warnings can be redisplayed for "fresh" units.
 //!                         output-lib-$targetname
+//!
+//!                     # Directory used to store incremental data for the compiler (when
+//!                     # incremental is enabled).
+//!                     incremental/
 //!
 //!                     # Directory for "execution" units that spawn a process (excluding compilation with
 //!                     # rustc). Contains the process execution details.
@@ -324,7 +324,6 @@ pub struct BuildDirLayout {
 impl BuildDirLayout {
     /// Makes sure all directories stored in the Layout exist on the filesystem.
     pub fn prepare(&mut self) -> CargoResult<()> {
-        paths::create_dir_all(&self.incremental)?;
         paths::create_dir_all(&self.build)?;
 
         Ok(())

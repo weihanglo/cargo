@@ -117,7 +117,7 @@ fn cargo_compile_incremental() {
         .env("CARGO_INCREMENTAL", "1")
         .with_stderr_data(str![[r#"
 [COMPILING] foo v0.5.0 ([ROOT]/foo)
-[RUNNING] `rustc [..] -C incremental=[ROOT]/foo/target/debug/incremental[..]`
+[RUNNING] `rustc [..] -C incremental=[ROOT]/foo/target/debug/build/foo/[HASH]/incremental[..]`
 [FINISHED] `dev` profile [unoptimized + full debuginfo] target(s) in [ELAPSED]s
 
 "#]])
@@ -127,7 +127,7 @@ fn cargo_compile_incremental() {
         .env("CARGO_INCREMENTAL", "1")
         .with_stderr_data(str![[r#"
 [COMPILING] foo v0.5.0 ([ROOT]/foo)
-[RUNNING] `rustc [..] -C incremental=[ROOT]/foo/target/debug/incremental[..]`
+[RUNNING] `rustc [..] -C incremental=[ROOT]/foo/target/debug/build/foo/[HASH]/incremental[..]`
 [FINISHED] `test` profile [unoptimized + full debuginfo] target(s) in [ELAPSED]s
 [RUNNING] `[ROOT]/foo/target/debug/build/foo/[HASH]/out/foo-[HASH][EXE]`
 
