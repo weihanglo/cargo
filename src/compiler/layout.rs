@@ -68,6 +68,10 @@
 //!             # treat this directly like a single unit for locking and caching.
 //!             $pkgname/
 //!                 $META/
+//!                     # Empty file whose mtime is the last time a build used this unit,
+//!                     # read by garbage collection.
+//!                     .last-use
+//!
 //!                     # The general purpose output directory for build units.
 //!                     # For compilation units, the rustc artifact will be located here.
 //!                     # For build script run units, this is the $OUT_DIR

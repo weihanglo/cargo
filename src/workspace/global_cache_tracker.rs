@@ -2250,7 +2250,7 @@ fn to_timestamp(t: &SystemTime) -> Timestamp {
     clippy::disallowed_methods,
     reason = "testing only, no reason for config support"
 )]
-fn now() -> Timestamp {
+pub(crate) fn now() -> Timestamp {
     match std::env::var("__CARGO_TEST_LAST_USE_NOW") {
         Ok(now) => now.parse().unwrap(),
         Err(_) => to_timestamp(&SystemTime::now()),

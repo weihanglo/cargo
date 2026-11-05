@@ -14,6 +14,7 @@ pub use self::workspace::{
 };
 pub use cargo_util_schemas::core::{GitReference, PackageIdSpec, SourceKind};
 
+pub mod build_unit_gc;
 pub mod dependency;
 pub mod editor;
 pub mod features;

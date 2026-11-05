@@ -117,6 +117,8 @@ use crate::util::{add_path_args, internal, path_args};
 use crate::workspace::PackageId;
 use crate::workspace::Target;
 use crate::workspace::TargetKind;
+use crate::workspace::build_unit_gc;
+use crate::workspace::global_cache_tracker;
 use crate::workspace::manifest::TargetSourcePath;
 use crate::workspace::profiles::{PanicStrategy, Profile, StripInner};
 use crate::workspace::{Feature, features};
@@ -328,6 +330,13 @@ fn compile<'gctx>(
 
         jobs.enqueue(build_runner, unit, job)?;
     }
+
+    // Marks skipped units too: they are still part of this build's unit graph.
+    // A unit that has never been built has no directory and is not marked.
+    build_unit_gc::mark_used(
+        &build_runner.files().build_unit_dir(unit),
+        global_cache_tracker::now(),
+    );
 
     // Be sure to compile all dependencies of this target as well.
     let deps = Vec::from(build_runner.unit_deps(unit)); // Create vec due to mutable borrow.

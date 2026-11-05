@@ -2244,7 +2244,7 @@ fn build_units_are_marked() {
     p.cargo("check").run();
     assert_eq!(
         build_units(&p),
-        [("bar".to_owned(), false), ("foo".to_owned(), false)]
+        [("bar".to_owned(), true), ("foo".to_owned(), true)]
     );
 }
 
